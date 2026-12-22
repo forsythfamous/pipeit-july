@@ -1,0 +1,22 @@
+{
+  "name": "pipeit-july",
+  "version": "1.0.0",
+  "description": "Small Express app with a tested, verified CI/CD pipeline",
+  "main": "server.js",
+  "directories": {
+    "test": "test"
+  },
+  "scripts": {
+    "test": "node --test",
+    "start": "node server.js"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "express": "^5.3.0"
+  },
+  "engines": {
+    "node": "22.x"
+  }
+}
