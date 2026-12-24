@@ -12,7 +12,7 @@ async function startServer(t) {
 }
 
 test('add() adds two numbers', () => {
-  assert.equal(add(2, 3), 99);
+  assert.equal(add(2, 3), 5);
 });
 
 test('GET /health returns ok', async (t) => {
