@@ -50,3 +50,54 @@ jobs:
           name: pipeit-app-${{ github.sha }}
           path: release/*.zip
           retention-days: 14
+
+  deploy:
+    name: Deploy and verify live app
+    needs: [test, package]
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    # Never run two deployments at once; finish the current one first.
+    concurrency:
+      group: render-production
+      cancel-in-progress: false
+    environment:
+      name: production
+      url: ${{ vars.RENDER_SERVICE_URL }}
+    env:
+      RENDER_DEPLOY_HOOK_URL: ${{ secrets.RENDER_DEPLOY_HOOK_URL }}
+      RENDER_SERVICE_URL: ${{ vars.RENDER_SERVICE_URL }}
+    steps:
+      - name: Check configuration
+        run: |
+          if [ -z "$RENDER_DEPLOY_HOOK_URL" ]; then
+            echo "::error::Secret RENDER_DEPLOY_HOOK_URL is not set."; exit 1
+          fi
+          if [ -z "$RENDER_SERVICE_URL" ]; then
+            echo "::error::Variable RENDER_SERVICE_URL is not set."; exit 1
+          fi
+      - name: Trigger Render deployment of this exact commit
+        run: |
+          curl --fail --silent --show-error --request POST \
+            "${RENDER_DEPLOY_HOOK_URL}&ref=${GITHUB_SHA}"
+      - name: Wait for this commit to be live
+        run: |
+          for attempt in $(seq 1 30); do
+            actual=$(curl --silent --fail --max-time 30 \
+              "$RENDER_SERVICE_URL/version" || true)
+            if [ "$actual" = "$GITHUB_SHA" ]; then
+              echo "Deployment verified: $actual"
+              exit 0
+            fi
+            echo "Attempt $attempt/30: live=${actual:-no response}, expected=$GITHUB_SHA"
+            sleep 20
+          done
+          echo "::error::Commit $GITHUB_SHA was not detected at the live URL."
+          exit 1
+      - name: Smoke-test the live app
+        run: |
+          curl --fail --silent --show-error "$RENDER_SERVICE_URL/health"
+          curl --fail --silent --show-error "$RENDER_SERVICE_URL/" > /dev/null
+          echo "Live health and home page OK."
+      - name: Write job summary
+        run: echo "Deployed \`$GITHUB_SHA\` to $RENDER_SERVICE_URL" >> "$GITHUB_STEP_SUMMARY"
