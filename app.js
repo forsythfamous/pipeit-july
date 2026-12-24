@@ -3,7 +3,7 @@ const express = require('express');
 const app = express();
 
 app.get('/', (req, res) => {
-  res.send('Hello from PipeIt! This release was tested, packaged and deployed automatically.');
+  res.send('Hello from PipeIt! This release was tested, packaged and deployed automatically from a reviewed pull request.');
 });
 
 app.get('/health', (req, res) => {
